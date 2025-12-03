@@ -1,39 +1,393 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Capital City Quiz</title>
-  <link rel="stylesheet" href="/styles/main.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Quiz</title>
+    <link rel="stylesheet" href="/styles/main.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .stats-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .level-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .level-basic { background: #4ade80; color: white; }
+        .level-medium { background: #fbbf24; color: white; }
+        .level-hard { background: #ef4444; color: white; }
+        
+        .feedback-container {
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            animation: slideIn 0.3s ease-in;
+        }
+        
+        .feedback-correct {
+            background: #d1fae5;
+            border-left: 5px solid #10b981;
+        }
+        
+        .feedback-incorrect {
+            background: #fee2e2;
+            border-left: 5px solid #ef4444;
+        }
+        
+        .level-change {
+            background: #dbeafe;
+            border-left: 5px solid #3b82f6;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            animation: pulse 0.5s ease-in;
+        }
+        
+        .hint-container {
+            background: #fef3c7;
+            border-left: 5px solid #f59e0b;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .hint-button {
+            background: #f59e0b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            transition: background 0.3s;
+        }
+        
+        .hint-button:hover {
+            background: #d97706;
+        }
+        
+        .hint-button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        
+        .explanation-box {
+            background: #e0e7ff;
+            border-left: 5px solid #6366f1;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+        
+        .ai-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .question-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin: 20px 0;
+        }
+        
+        .options-container {
+            margin: 20px 0;
+        }
+        
+        .option-label {
+            display: block;
+            padding: 15px;
+            margin: 10px 0;
+            background: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .option-label:hover {
+            background: #f3f4f6;
+            border-color: #667eea;
+        }
+        
+        .submit-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .submit-button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .reset-button {
+            background: #6b7280;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+    </style>
 </head>
-
-<body id="app">
-  <form class="container" action="/submit" method="post">
-    <div class="horizontal-container">
-      <h3>Total Score: <span id="score"><%= locals.totalScore ? locals.totalScore : "0" %></span></h3>
+<body>
+    <div class="container">
+        <h1>AI-Powered Quiz <span class="ai-badge">✨ AI Enhanced</span></h1>
+        
+        <!-- Stats Dashboard -->
+        <% if (locals.stats) { %>
+        <div class="stats-container">
+            <div class="stat-item">
+                <div class="stat-value"><%= stats.correct %></div>
+                <div class="stat-label">Correct</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value"><%= stats.total %></div>
+                <div class="stat-label">Total Questions</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value"><%= stats.streak %></div>
+                <div class="stat-label">Current Streak</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value"><%= stats.total > 0 ? ((stats.correct / stats.total) * 100).toFixed(1) : 0 %>%</div>
+                <div class="stat-label">Accuracy</div>
+            </div>
+        </div>
+        <% } %>
+        
+        <!-- Current Level Badge -->
+        <% if (locals.currentLevel) { %>
+        <div style="text-align: center;">
+            <span class="level-badge level-<%= currentLevel %>">
+                Current Level: <%= currentLevel.toUpperCase() %>
+            </span>
+        </div>
+        <% } %>
+        
+        <!-- Level Change Notification -->
+        <% if (locals.levelChange && levelChange.changed) { %>
+        <div class="level-change">
+            <strong>🎉 Level <%= levelChange.direction === 'up' ? 'Up' : 'Down' %>!</strong>
+            You've <%= levelChange.direction === 'up' ? 'advanced' : 'moved' %> to 
+            <strong><%= levelChange.newLevel.toUpperCase() %></strong> difficulty!
+        </div>
+        <% } %>
+        
+        <!-- Feedback -->
+        <% if (locals.wasCorrect !== undefined) { %>
+        <div class="feedback-container <%= wasCorrect ? 'feedback-correct' : 'feedback-incorrect' %>">
+            <h3><%= wasCorrect ? '✅ Correct!' : '❌ Incorrect' %></h3>
+            <% if (locals.totalScore) { %>
+            <p>Total Score: <%= totalScore %></p>
+            <% } %>
+        </div>
+        <% } %>
+        
+        <!-- Explanation -->
+        <% if (locals.explanation) { %>
+        <div class="explanation-box">
+            <h4>📚 Explanation:</h4>
+            <p><%= explanation %></p>
+        </div>
+        <% } %>
+        
+        <!-- Question Container -->
+        <div class="question-container">
+            <h2>Question:</h2>
+            
+            <!-- Debug: Show what's in the question object -->
+            <% if (typeof question !== 'undefined') { %>
+                <% if (question.question) { %>
+                    <p style="font-size: 1.2em; line-height: 1.6;"><%= question.question %></p>
+                <% } else if (question.questions) { %>
+                    <p style="font-size: 1.2em; line-height: 1.6;"><%= question.questions %></p>
+                <% } else if (question.ques) { %>
+                    <p style="font-size: 1.2em; line-height: 1.6;"><%= question.ques %></p>
+                <% } else { %>
+                    <p style="color: red;">Question format not recognized. Debug: <%= JSON.stringify(question) %></p>
+                <% } %>
+            <% } else { %>
+                <p style="color: red;">No question object found</p>
+            <% } %>
+            
+            <!-- Options (if available) -->
+            <% if (question.options) { %>
+            <form action="/submit" method="POST">
+                <div class="options-container">
+                    <% Object.keys(question.options).forEach(key => { %>
+                    <label class="option-label">
+                        <input type="radio" name="answer" value="<%= key %>" required>
+                        <strong><%= key %>:</strong> <%= question.options[key] %>
+                    </label>
+                    <% }); %>
+                </div>
+                
+                <input type="hidden" name="sessionId" value="<%= locals.sessionId || '' %>">
+                <button type="submit" class="submit-button">Submit Answer</button>
+            </form>
+            <% } else { %>
+            <!-- Text input for non-multiple choice -->
+            <form action="/submit" method="POST">
+                <input type="text" name="answer" placeholder="Your answer" required 
+                       style="width: 100%; padding: 15px; font-size: 1.1em; border: 2px solid #e5e7eb; border-radius: 8px; margin: 20px 0;">
+                <input type="hidden" name="sessionId" value="<%= locals.sessionId || '' %>">
+                <button type="submit" class="submit-button">Submit Answer</button>
+            </form>
+            <% } %>
+            
+            <!-- Hint System -->
+            <% if (locals.aiMode) { %>
+            <div style="margin-top: 20px;">
+                <button class="hint-button" onclick="getHint(1)" id="hint1Btn">
+                    💡 Get Hint 1
+                </button>
+                <button class="hint-button" onclick="getHint(2)" id="hint2Btn">
+                    💡 Get Hint 2
+                </button>
+                <div class="hint-container" id="hintContainer">
+                    <strong>💡 Hint:</strong>
+                    <p id="hintText"></p>
+                </div>
+            </div>
+            <% } %>
+        </div>
+        
+        <!-- Controls -->
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="reset-button" onclick="resetSession()">🔄 Reset Progress</button>
+            <button class="reset-button" onclick="window.location.href='/'">🏠 Home</button>
+        </div>
     </div>
-    <h1 id="countryName"><%= question.questions %></h1>
-    <div class="answer-container">
-      <input type="text" name="answer" id="userInput" placeholder="Enter the answer" autofocus autocomplete="off">
-    </div>
-    <button type="submit">
-      SUBMIT
-      <% if (locals.wasCorrect) { %>
-      <span class="checkmark">✔</span>
-      <% } else if (locals.wasCorrect === false) { %>
-      <span class="cross" id="error">✖</span>
-      <% } %>
-    </button>
-  </form>
-  <script>
-    var wasCorrect = "<%= locals.wasCorrect %>";
-
-    if (wasCorrect === "false") {
-      alert('Game over! Final best score: <%= locals.totalScore %>');
-      document.getElementById("app").innerHTML = '<a href="/" class="restart-button">Restart Game</a>';
-    }
-  </script>
+    
+    <script>
+        let hintsUsed = 0;
+        const sessionId = '<%= locals.sessionId || "" %>';
+        
+        async function getHint(hintNumber) {
+            if (hintsUsed >= 2) {
+                alert('Maximum hints reached for this question!');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/hint', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'user-session-id': sessionId
+                    },
+                    body: JSON.stringify({ hintNumber })
+                });
+                
+                const data = await response.json();
+                
+                document.getElementById('hintContainer').style.display = 'block';
+                document.getElementById('hintText').textContent = data.hint;
+                
+                hintsUsed++;
+                document.getElementById(`hint${hintNumber}Btn`).disabled = true;
+                
+                if (hintsUsed >= 2) {
+                    document.getElementById('hint1Btn').disabled = true;
+                    document.getElementById('hint2Btn').disabled = true;
+                }
+            } catch (error) {
+                console.error('Error getting hint:', error);
+                alert('Unable to get hint at this time.');
+            }
+        }
+        
+        async function resetSession() {
+            if (confirm('Are you sure you want to reset your progress? This will reset your level and scores.')) {
+                try {
+                    const response = await fetch('/reset-session', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'user-session-id': sessionId
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        alert('Progress reset successfully!');
+                        window.location.href = '/';
+                    }
+                } catch (error) {
+                    console.error('Error resetting session:', error);
+                    alert('Unable to reset session at this time.');
+                }
+            }
+        }
+    </script>
 </body>
-
 </html>
